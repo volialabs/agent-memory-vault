@@ -53,3 +53,13 @@ def test_near_duplicates_are_flagged():
     }
     pairs = find_duplicates(notes, threshold=0.6)
     assert [(a, b) for a, b, _ in pairs] == [("pan-care", "skillet-care")]
+
+
+def test_shipped_example_vault_is_clean():
+    from pathlib import Path
+
+    from memvault import Vault
+
+    example = Vault(Path(__file__).parent.parent / "examples" / "vault")
+    assert lint(example, today=date(2026, 6, 1)) == []
+    assert example.index_path.read_text() == example.render_index()
