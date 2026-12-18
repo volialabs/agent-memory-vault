@@ -1,5 +1,7 @@
 # agent-memory-vault
 
+[![test](https://github.com/volialabs/agent-memory-vault/actions/workflows/test.yml/badge.svg)](https://github.com/volialabs/agent-memory-vault/actions/workflows/test.yml)
+
 A long-term memory for AI coding agents that is just a folder of markdown files.
 
 ## What it is
@@ -90,6 +92,21 @@ memvault --vault ~/notes link knife-angles cast-iron-care
 memvault --vault ~/notes backlinks cast-iron-care
 ```
 
+The search above prints the notes that match by text first, then the notes that only link to
+them:
+
+```text
+  1.85  sourdough-starter
+        Feed 1:1:1 by weight twice a day; ready when it doubles in 4-6 h
+  1.54  flour-types
+        Related: [[sourdough-starter]]
+  1.40  weekend-loaf-schedule
+        - Fri 21:00 build the levain from [[sourdough-starter]].
+  0.33  pantry-staples  (via links)
+        Dry goods and spices worth keeping stocked so dinner is never a shop run
+  ...
+```
+
 `MEMVAULT_DIR` sets the default vault. `lint` exits 1 when it finds anything, so it can run in
 CI or a pre-commit hook.
 
@@ -97,11 +114,22 @@ To use it with an agent, point its instructions file (for example `AGENTS.md`) a
 read `index.md` at the start of each session, open a note only when its line looks relevant,
 save one fact per note with `memvault add`, and update or delete a note when it turns out wrong.
 
-Tests:
+## How it is tested
 
 ```sh
-pip install pytest && python3 -m pytest -q
+pip install -e ".[test]" && python3 -m pytest -q     # 34 tests, under a second
 ```
+
+CI runs the same command on Python 3.9, 3.12 and 3.14.
+
+| file | tests | what it checks |
+|---|---|---|
+| `tests/test_lint.py` | 7 | each kind of rot is reported (broken links, orphans, stale and undated notes, near-duplicates, index drift), and the example vault stays clean |
+| `tests/test_store.py` | 6 | init, save without overwriting, loading a vault that has bad files, linking, the index grouped by type |
+| `tests/test_search.py` | 6 | BM25 ranking and the one-hop link boost |
+| `tests/test_note.py` | 5 | frontmatter survives a round trip, awkward values are quoted, bad notes give clear errors |
+| `tests/test_links.py` | 3 | labels, headings and duplicate links, graph queries, self-links |
+| `tests/test_cli.py` | 2 | the commands end to end, and errors as short messages |
 
 ## Limits
 
